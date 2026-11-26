@@ -21,7 +21,7 @@ const nav = [
   { name: 'Projects', href: '/work/', section: 'work' },
   { name: 'Blog', href: '/blog/', section: 'blog' },
 ];
-if (import.meta.env.DEV && process.env.ASTRO_LEARNING_ROOT) {
+if (import.meta.env.DEV ? process.env.ASTRO_LEARNING_ROOT : process.env.ASTRO_PUBLIC_LEARNING_ROOT) {
   nav.push({ name: 'Learn', href: '/learn/', section: 'learn' });
 }
 ---

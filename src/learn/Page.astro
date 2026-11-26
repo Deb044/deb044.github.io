@@ -1,22 +1,27 @@
 ---
 import Site from '../layouts/Site.astro';
 import LearnTree from '../components/LearnTree.astro';
-import { learnUrl, readLibrary, renderNote } from '../lib/learning';
+import { editableLearn, learnUrl, readLibrary, renderNote } from '../lib/learning';
 import LearnEditor from './Editor.astro';
 import { isLocal } from './request';
 import '../styles/learn.css';
 import 'katex/dist/katex.min.css';
 
-if (!isLocal(Astro.url)) return new Response(null, { status: 404 });
+export async function getStaticPaths() {
+  const library = await readLibrary();
+  return library ? [...library.pages.keys()].map((slug) => ({ params: { slug: slug || undefined } })) : [];
+}
+
+if (editableLearn && !isLocal(Astro.url)) return new Response(null, { status: 404 });
 const library = await readLibrary();
 const page = library?.pages.get(Astro.params.slug ?? '');
 if (!library || !page) return new Response('Learn page not found.', { status: 404 });
-Astro.response.headers.set('Cache-Control', 'no-store');
+if (editableLearn) Astro.response.headers.set('Cache-Control', 'no-store');
 const { tree, sourceToUrl } = library;
 const html = await renderNote(page, sourceToUrl);
 ---
 <Site title={page.slug ? page.title : 'Learn'} section="learn" wide>
-  <div class="library">
+  <div class="library" data-search-index={editableLearn ? undefined : '/learn/search.json'}>
     <aside class="library-sidebar">
       <details class="library-navigation" open>
         <summary>Browse topics</summary>
@@ -55,7 +60,7 @@ const html = await renderNote(page, sourceToUrl);
         <h1>{page.title}</h1>
         {!page.slug && <p class="lede">My personal library of study notes and references.</p>}
       </header>
-      <LearnEditor page={page} />
+      {editableLearn && <LearnEditor page={page} />}
       {html && <div class="prose" set:html={html} />}
       {page.kind === 'topic' && page.children.length > 0 && (
         <div class="library-entries">

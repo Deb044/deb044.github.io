@@ -65,7 +65,22 @@ if (fullscreen) {
 const input = document.querySelector<HTMLInputElement>('#learn-search');
 const results = document.querySelector<HTMLUListElement>('#learn-search-results');
 const searchStatus = document.querySelector<HTMLElement>('#learn-search-status');
-type SearchResult = { url: string; title: string; trail: string };
+const searchIndex = document.querySelector<HTMLElement>('.library')?.dataset.searchIndex;
+let publishedIndex: Promise<SearchEntry[]> | undefined;
+
+async function searchNotes(query: string, signal: AbortSignal): Promise<SearchResponse> {
+  if (!searchIndex) return learnRequest<SearchResponse>({ action: 'search', query }, signal);
+  publishedIndex ??= fetch(searchIndex)
+    .then((response) => {
+      if (!response.ok) throw new Error('Could not load the Learn search index.');
+      return response.json() as Promise<SearchEntry[]>;
+    })
+    .catch((error) => {
+      publishedIndex = undefined;
+      throw error;
+    });
+  return searchLearning(await publishedIndex, query);
+}
 
 if (input && results && searchStatus) {
   let wait: ReturnType<typeof setTimeout>;
@@ -83,9 +98,7 @@ if (input && results && searchStatus) {
       const active = new AbortController();
       request = active;
       try {
-        const { matches, total } = await learnRequest<{ matches: SearchResult[]; total: number }>(
-          { action: 'search', query }, active.signal,
-        );
+        const { matches, total } = await searchNotes(query, active.signal);
         if (active.signal.aborted) return;
         for (const { url, title, trail } of matches) {
           const row = document.createElement('li');
@@ -186,3 +199,5 @@ if (authoring && edit && markdown && save) {
     });
   }
 }
+import { searchLearning, type SearchEntry, type SearchResponse } from '../lib/learning-search';
+

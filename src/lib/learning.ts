@@ -1,5 +1,5 @@
 import { lstat, readdir, readFile, realpath } from 'node:fs/promises';
-import { isAbsolute, join, posix, relative, sep } from 'node:path';
+import { isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import matter from 'gray-matter';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
@@ -64,7 +64,9 @@ export function learnUrl(slug: string) {
   return pathUrl('/learn/', slug) + (slug ? '/' : '');
 }
 
-const root = import.meta.env.DEV ? process.env.ASTRO_LEARNING_ROOT : undefined;
+export const editableLearn = import.meta.env.DEV && Boolean(process.env.ASTRO_LEARNING_ROOT);
+const configuredRoot = import.meta.env.DEV ? process.env.ASTRO_LEARNING_ROOT : process.env.ASTRO_PUBLIC_LEARNING_ROOT;
+const root = configuredRoot ? resolve(configuredRoot) : undefined;
 let snapshot: { read: ReturnType<typeof scanLibrary>; expires: number } | undefined;
 let markdownCache = new Map<string, { version: string; title: string; body: string; source: string }>();
 
@@ -85,7 +87,7 @@ export async function readLibrary() {
     if (snapshot === latest) refreshLibrary();
     throw error;
   } finally {
-    latest.expires = Date.now() + 1500;
+    latest.expires = editableLearn ? Date.now() + 1500 : Infinity;
   }
 }
 

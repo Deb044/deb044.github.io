@@ -4,6 +4,7 @@ import { lstat, mkdir, mkdtemp, readFile, rename, rm, rmdir, writeFile } from 'n
 import { basename, dirname, join, posix } from 'node:path';
 import { type Entry, type Topic, learnUrl, learningPath, parseLearningMarkdown, readLibrary, refreshLibrary, slugFromName } from '../lib/learning';
 import { isLocal } from './request';
+import { searchLearning } from '../lib/learning-search';
 
 type Library = NonNullable<Awaited<ReturnType<typeof readLibrary>>>;
 type Fields = Record<string, unknown>;
@@ -80,19 +81,6 @@ async function readDocument(page: Entry) {
   if (!page.source) return { markdown: '', revision: null };
   const markdown = await readFile(await learningPath(page.source), 'utf8');
   return { markdown, revision: revision(markdown) };
-}
-
-function search(library: Library, raw: string) {
-  const query = raw.trim().slice(0, 160).toLowerCase();
-  if (!query) return { total: 0, matches: [] };
-  const terms = query.split(/\s+/);
-  const matches = library.search
-    .filter((entry) => terms.every((term) => entry.text.includes(term)))
-    .sort((a, b) => Number(b.lowerTitle.includes(query)) - Number(a.lowerTitle.includes(query)));
-  return {
-    total: matches.length,
-    matches: matches.slice(0, 20).map(({ url, title, trail }) => ({ url, title, trail })),
-  };
 }
 
 function newEntry(library: Library, parent: Entry, titleField: string) {
@@ -243,7 +231,7 @@ async function moveEntry(library: Library, page: Entry, fields: Fields) {
 async function execute(fields: Fields) {
   const library = await readLibrary();
   if (!library) throw new LearnError('Learn is unavailable.', 404);
-  if (fields.action === 'search') return search(library, stringField(fields, 'query'));
+  if (fields.action === 'search') return searchLearning(library.search, stringField(fields, 'query'));
   if (fields.action === 'new-note' || fields.action === 'new-topic') return createEntry(library, fields);
   if (fields.action === 'group') return groupTopics(library, fields);
   const page = findEntry(library, stringField(fields, 'slug'));
