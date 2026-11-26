@@ -64,7 +64,7 @@ if (input && results && searchStatus) {
 }
 
 const authoring = document.querySelector<HTMLElement>('.learn-authoring');
-const edit = document.querySelector<HTMLDetailsElement>('#edit-note');
+const edit = document.querySelector<HTMLElement>('#edit-note');
 const markdown = edit?.querySelector<HTMLTextAreaElement>('textarea');
 const save = edit?.querySelector<HTMLButtonElement>('button');
 
@@ -81,8 +81,8 @@ if (authoring && edit && markdown && save) {
     event.preventDefault();
   });
 
-  edit.addEventListener('toggle', async () => {
-    if (!edit.open || loading || revision !== undefined) return;
+  const loadMarkdown = async () => {
+    if (loading || revision !== undefined) return;
     loading = true;
     try {
       const document = await learnRequest<{ markdown: string; revision: string | null }>({ action: 'read', slug });
@@ -97,9 +97,28 @@ if (authoring && edit && markdown && save) {
     } finally {
       loading = false;
     }
-  });
+  };
 
-  if (new URLSearchParams(window.location.search).has('edit')) edit.open = true;
+  let activeTool: { button: HTMLButtonElement; panel: HTMLElement } | undefined;
+  for (const button of authoring.querySelectorAll<HTMLButtonElement>('.learn-toolbar button')) {
+    const panel = document.getElementById(button.getAttribute('aria-controls') ?? '');
+    if (!panel) continue;
+    const toggle = () => {
+      const closing = activeTool?.button === button;
+      if (activeTool) {
+        activeTool.button.setAttribute('aria-expanded', 'false');
+        activeTool.panel.hidden = true;
+        activeTool = undefined;
+      }
+      if (closing) return;
+      button.setAttribute('aria-expanded', 'true');
+      panel.hidden = false;
+      activeTool = { button, panel };
+      if (panel === edit) void loadMarkdown();
+    };
+    button.addEventListener('click', toggle);
+    if (panel === edit && new URLSearchParams(window.location.search).has('edit')) toggle();
+  }
   for (const form of authoring.querySelectorAll('form')) {
     form.addEventListener('submit', async (event) => {
       event.preventDefault();

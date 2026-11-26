@@ -6,21 +6,32 @@ interface Props {
 }
 const { page } = Astro.props;
 const parent = page.breadcrumbs.at(-2)?.slug ?? '';
-const topics = page.kind === 'topic' ? page.children.filter((child) => child.kind === 'topic') : [];
+const isTopic = page.kind === 'topic';
+const topics = isTopic ? page.children.filter((child) => child.kind === 'topic') : [];
+const actions = [
+  { id: 'edit-note', label: isTopic ? 'Edit overview' : 'Edit note', show: true },
+  { id: 'add-to-topic', label: 'Add to this topic', show: isTopic },
+  { id: 'move-or-rename', label: 'Move or rename path', show: Boolean(page.slug) },
+  { id: 'group-topics', label: 'Group topics', show: topics.length >= 2 },
+  { id: 'delete-topic', label: 'Delete topic', show: isTopic && Boolean(page.slug) },
+];
 ---
 <div class="learn-authoring" data-slug={page.slug} hidden>
-  <details class="learn-tool" id="edit-note">
-    <summary>{page.kind === 'topic' ? 'Edit overview' : 'Edit note'}</summary>
+  <div class="learn-toolbar" role="group" aria-label="Learn actions">
+    {actions.filter((action) => action.show).map(({ id, label }) => (
+      <button type="button" aria-expanded="false" aria-controls={id}>{label}</button>
+    ))}
+  </div>
+  <div class="learn-tool" id="edit-note" hidden>
     <form data-learn-action="save">
       <label for="learn-markdown">Markdown</label>
       <textarea id="learn-markdown" name="markdown" rows="15" spellcheck="false" disabled></textarea>
       <button type="submit" disabled>Save changes</button>
       <p role="status"></p>
     </form>
-  </details>
-  {page.kind === 'topic' && (
-    <details class="learn-tool">
-      <summary>Add to this topic</summary>
+  </div>
+  {isTopic && (
+    <div class="learn-tool" id="add-to-topic" hidden>
       <form data-learn-action="create">
         <label for="learn-new-title">Title</label>
         <input id="learn-new-title" name="title" required maxlength="160" />
@@ -30,11 +41,10 @@ const topics = page.kind === 'topic' ? page.children.filter((child) => child.kin
         </div>
         <p role="status"></p>
       </form>
-    </details>
+    </div>
   )}
   {page.slug && (
-    <details class="learn-tool">
-      <summary>Move or rename path</summary>
+    <div class="learn-tool" id="move-or-rename" hidden>
       <form data-learn-action="move">
         <label for="learn-destination">Destination topic path</label>
         <input id="learn-destination" name="destination" value={parent} placeholder="Library root" />
@@ -44,11 +54,10 @@ const topics = page.kind === 'topic' ? page.children.filter((child) => child.kin
         <button type="submit">Save location</button>
         <p role="status"></p>
       </form>
-    </details>
+    </div>
   )}
   {topics.length >= 2 && (
-    <details class="learn-tool">
-      <summary>Group topics</summary>
+    <div class="learn-tool" id="group-topics" hidden>
       <form data-learn-action="group">
         <label for="learn-group-title">New parent topic</label>
         <input id="learn-group-title" name="title" required maxlength="160" />
@@ -61,16 +70,15 @@ const topics = page.kind === 'topic' ? page.children.filter((child) => child.kin
         <button type="submit">Group selected topics</button>
         <p role="status"></p>
       </form>
-    </details>
+    </div>
   )}
-  {page.kind === 'topic' && page.slug && (
-    <details class="learn-tool">
-      <summary>Delete topic</summary>
+  {isTopic && page.slug && (
+    <div class="learn-tool" id="delete-topic" hidden>
       <form data-learn-action="trash-topic">
         <p>Move this topic and everything inside it to the checkout’s recoverable <code>.trash</code> folder.</p>
         <button type="submit">Move topic to trash</button>
         <p role="status"></p>
       </form>
-    </details>
+    </div>
   )}
 </div>

@@ -45,8 +45,28 @@
 .library-heading h1 { font-size: clamp(2.5rem, 6vw, 4rem); overflow-wrap: anywhere; }
 .library-heading .lede { margin-top: .5rem; }
 .learn-authoring { margin-block: 0 1.5rem; }
-.learn-tool { border-top: 1px solid var(--line); padding-block: .5rem; }
-.learn-tool summary { color: var(--link); cursor: pointer; font-weight: 600; }
+.learn-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .65rem;
+  border-block-start: 1px solid var(--line);
+  padding-block: .55rem;
+}
+.learn-toolbar button {
+  border: 1px solid transparent;
+  border-radius: .35rem;
+  padding: .3rem .55rem;
+  background: transparent;
+  color: var(--link);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.learn-toolbar button:hover, .learn-toolbar button[aria-expanded="true"] {
+  border-color: var(--line);
+  background: var(--tint);
+}
+.learn-tool { padding-block-end: .5rem; }
 .learn-tool form { display: grid; gap: .45rem; margin-block: .65rem .3rem; }
 .learn-tool label, .learn-tool p { font-size: .875rem; }
 .learn-tool input, .learn-tool textarea {
