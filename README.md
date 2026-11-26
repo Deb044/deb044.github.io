@@ -36,6 +36,8 @@ npm run dev:learn -- "./Learning"
 
 The Learn tab is available on localhost. Open a topic and choose **Add to this topic** to create a note or subtopic. **Edit note** and **Edit overview** save Markdown directly to disk. **Move or rename path** can reorganize notes and topics. Links to an old path need to be updated after a move or rename.
 
+Use **Group topics** to put two or more topics from the same folder under a new parent. **Delete topic** moves the topic and its contents to `.trash/` in the Learning checkout. To recover it, move the saved `topic` folder back to the location in its accompanying `original-path.txt` file.
+
 Use your own checkout path if it is elsewhere, such as `../Learning`. The top-level `Learning/` folder is ignored by the website repository.
 
 The search box looks through titles, topic paths, and note text. Searches run locally and only matching titles and paths go to the browser. Learn routes, notes, and attachments are absent from the public build.

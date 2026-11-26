@@ -6,6 +6,7 @@ interface Props {
 }
 const { page } = Astro.props;
 const parent = page.breadcrumbs.at(-2)?.slug ?? '';
+const topics = page.kind === 'topic' ? page.children.filter((child) => child.kind === 'topic') : [];
 ---
 <div class="learn-authoring" data-slug={page.slug} hidden>
   <details class="learn-tool" id="edit-note">
@@ -41,6 +42,33 @@ const parent = page.breadcrumbs.at(-2)?.slug ?? '';
         <input id="learn-new-name" name="name" maxlength="160" />
         <p class="muted">Use a path like rl/vla. Leave the destination empty for the library root. Update links that refer to the old path.</p>
         <button type="submit">Save location</button>
+        <p role="status"></p>
+      </form>
+    </details>
+  )}
+  {topics.length >= 2 && (
+    <details class="learn-tool">
+      <summary>Group topics</summary>
+      <form data-learn-action="group">
+        <label for="learn-group-title">New parent topic</label>
+        <input id="learn-group-title" name="title" required maxlength="160" />
+        <fieldset class="learn-topic-picker">
+          <legend>Select at least two topics</legend>
+          {topics.map((topic) => (
+            <label><input type="checkbox" name="topics" value={topic.slug} />{topic.title}</label>
+          ))}
+        </fieldset>
+        <button type="submit">Group selected topics</button>
+        <p role="status"></p>
+      </form>
+    </details>
+  )}
+  {page.kind === 'topic' && page.slug && (
+    <details class="learn-tool">
+      <summary>Delete topic</summary>
+      <form data-learn-action="trash-topic">
+        <p>Move this topic and everything inside it to the checkout’s recoverable <code>.trash</code> folder.</p>
+        <button type="submit">Move topic to trash</button>
         <p role="status"></p>
       </form>
     </details>

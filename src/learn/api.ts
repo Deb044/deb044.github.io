@@ -1,8 +1,8 @@
 import type { APIRoute } from 'astro';
 import { createHash, randomUUID } from 'node:crypto';
-import { lstat, mkdir, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, posix } from 'node:path';
-import { type Entry, learnUrl, learningPath, parseLearningMarkdown, readLibrary, refreshLibrary, slugFromName } from '../lib/learning';
+import { type Entry, type Topic, learnUrl, learningPath, parseLearningMarkdown, readLibrary, refreshLibrary, slugFromName } from '../lib/learning';
 import { isLocal } from './request';
 
 type Library = NonNullable<Awaited<ReturnType<typeof readLibrary>>>;
@@ -95,16 +95,20 @@ function search(library: Library, raw: string) {
   };
 }
 
-async function createEntry(library: Library, fields: Fields) {
-  const parent = findTopic(library, stringField(fields, 'slug'));
-  const title = stringField(fields, 'title').trim().replace(/\s+/g, ' ');
+function newEntry(library: Library, parent: Entry, titleField: string) {
+  const title = titleField.trim().replace(/\s+/g, ' ');
   if (title.length > 160) throw new LearnError('Use a title of 160 characters or fewer.');
   const stem = fileStem(title);
   const slug = posix.join(parent.slug, stem);
   if (library.pages.has(slug)) throw new LearnError('A note or topic already uses that name.', 409);
-
-  const folder = await learningPath(parent.directory);
   const markdown = ['---', 'title: ' + JSON.stringify(title), '---', '', ''].join('\n');
+  return { stem, slug, markdown };
+}
+
+async function createEntry(library: Library, fields: Fields) {
+  const parent = findTopic(library, stringField(fields, 'slug'));
+  const { stem, slug, markdown } = newEntry(library, parent, stringField(fields, 'title'));
+  const folder = await learningPath(parent.directory);
   if (fields.action === 'new-note') {
     await writeFile(join(folder, stem + '.md'), markdown, { flag: 'wx' });
   } else {
@@ -118,6 +122,73 @@ async function createEntry(library: Library, fields: Fields) {
     }
   }
   return { url: learnUrl(slug) };
+}
+
+async function groupTopics(library: Library, fields: Fields) {
+  const parent = findTopic(library, stringField(fields, 'slug'));
+  const selected: unknown = fields.topics;
+  if (!Array.isArray(selected) || selected.length < 2 || new Set(selected).size !== selected.length) {
+    throw new LearnError('Select at least two topics to group.');
+  }
+  const children = parent.children.filter((child): child is Topic => child.kind === 'topic' && selected.includes(child.slug));
+  if (children.length !== selected.length) throw new LearnError('Select topics from the current folder.');
+
+  const { stem, slug, markdown } = newEntry(library, parent, stringField(fields, 'title'));
+  const folder = await learningPath(parent.directory);
+  const target = join(folder, stem);
+  const sources = await Promise.all(children.map((child) => learningPath(child.directory)));
+  const staged = await mkdtemp(join(folder, '.group-'));
+  const moves: { source: string; destination: string }[] = [];
+  try {
+    await writeFile(join(staged, 'index.md'), markdown, { flag: 'wx' });
+    for (const source of sources) {
+      const destination = join(staged, basename(source));
+      await rename(source, destination);
+      moves.push({ source, destination });
+    }
+    await ensureAbsent(target);
+    await rename(staged, target);
+  } catch (error) {
+    const recoveries = await Promise.allSettled(
+      moves.map(async ({ source, destination }) => {
+        await ensureAbsent(source);
+        await rename(destination, source);
+      }),
+    );
+    if (recoveries.some((result) => result.status === 'rejected')) {
+      throw new LearnError('Grouping was interrupted. Check the hidden ' + basename(staged) + ' folder for topics that could not be moved back.', 409);
+    }
+    await rm(join(staged, 'index.md'), { force: true });
+    await rmdir(staged);
+    throw error;
+  }
+  return { url: learnUrl(slug) };
+}
+
+async function ensureAbsent(target: string) {
+  const existing = await lstat(target).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  });
+  if (existing) throw new LearnError('A file already exists at that path.', 409);
+}
+
+async function trashTopic(page: Entry) {
+  if (!page.slug || page.kind !== 'topic') throw new LearnError('Only topics below the library root can be deleted.');
+  const source = await learningPath(page.directory);
+  const trash = join(await learningPath(''), '.trash');
+  await mkdir(trash, { recursive: true });
+  if (!(await lstat(trash)).isDirectory()) throw new LearnError('The trash folder must be a regular directory.', 409);
+  const record = await mkdtemp(join(trash, 'topic-'));
+  try {
+    await writeFile(join(record, 'original-path.txt'), page.directory + '\n', { flag: 'wx' });
+    await rename(source, join(record, 'topic'));
+  } catch (error) {
+    await rm(join(record, 'original-path.txt'), { force: true });
+    await rmdir(record);
+    throw error;
+  }
+  return { url: learnUrl(page.breadcrumbs.at(-2)?.slug ?? '') };
 }
 
 async function saveDocument(page: Entry, fields: Fields) {
@@ -164,10 +235,7 @@ async function moveEntry(library: Library, page: Entry, fields: Fields) {
   const target = join(await learningPath(parent.directory), filename);
   if (source === target) return { url: learnUrl(slug) };
   if (library.pages.has(slug)) throw new LearnError('A note or topic already uses that path.', 409);
-  if (await lstat(target).catch((error) => {
-    if (error.code !== 'ENOENT') throw error;
-    return null;
-  })) throw new LearnError('A file already exists at that path.', 409);
+  await ensureAbsent(target);
   await rename(source, target);
   return { url: learnUrl(slug) };
 }
@@ -177,10 +245,12 @@ async function execute(fields: Fields) {
   if (!library) throw new LearnError('Learn is unavailable.', 404);
   if (fields.action === 'search') return search(library, stringField(fields, 'query'));
   if (fields.action === 'new-note' || fields.action === 'new-topic') return createEntry(library, fields);
+  if (fields.action === 'group') return groupTopics(library, fields);
   const page = findEntry(library, stringField(fields, 'slug'));
   if (fields.action === 'read') return readDocument(page);
   if (fields.action === 'save') return saveDocument(page, fields);
   if (fields.action === 'move') return moveEntry(library, page, fields);
+  if (fields.action === 'trash-topic') return trashTopic(page);
   throw new LearnError('Unknown Learn action.');
 }
 

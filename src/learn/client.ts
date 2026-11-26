@@ -103,7 +103,8 @@ if (authoring && edit && markdown && save) {
   for (const form of authoring.querySelectorAll('form')) {
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const data = Object.fromEntries(new FormData(form));
+      const values = new FormData(form);
+      const data = { ...Object.fromEntries(values), topics: values.getAll('topics') };
       const submitter = event.submitter as HTMLButtonElement | null;
       const action = form.dataset.learnAction === 'create' ? submitter?.value ?? 'new-note' : form.dataset.learnAction;
       const resultStatus = form.querySelector('p[role="status"]');
@@ -112,7 +113,7 @@ if (authoring && edit && markdown && save) {
       if (resultStatus) resultStatus.textContent = 'Saving…';
       try {
         const { url } = await learnRequest<{ url: string }>({ ...data, action, slug, revision });
-        if (action === 'save') original = String(data.markdown);
+        if (action === 'save') original = String(values.get('markdown'));
         window.location.assign(url + (action === 'new-note' ? '?edit=1' : ''));
       } catch (error) {
         if (resultStatus) resultStatus.textContent = (error as Error).message;
