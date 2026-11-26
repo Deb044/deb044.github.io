@@ -18,6 +18,50 @@ if (navigation) {
   update();
 }
 
+const fullscreen = document.querySelector<HTMLButtonElement>('.library-fullscreen');
+if (fullscreen) {
+  const root = document.documentElement;
+  let reading = false;
+  let requestedFullscreen = false;
+
+  const setReading = (active: boolean) => {
+    reading = active;
+    root.classList.toggle('learn-reading-mode', active);
+    fullscreen.textContent = active ? 'Exit full screen' : 'Full screen';
+  };
+  const leaveFullscreen = () => {
+    setReading(false);
+    if (requestedFullscreen && document.fullscreenElement === root) {
+      void document.exitFullscreen().catch(() => undefined);
+    }
+  };
+
+  fullscreen.hidden = false;
+  fullscreen.addEventListener('click', () => {
+    if (reading) {
+      leaveFullscreen();
+      return;
+    }
+    setReading(true);
+    if (document.fullscreenEnabled && !document.fullscreenElement) {
+      requestedFullscreen = true;
+      void root.requestFullscreen().catch(() => { requestedFullscreen = false; });
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (!requestedFullscreen) return;
+    if (document.fullscreenElement !== root) {
+      requestedFullscreen = false;
+      setReading(false);
+    } else if (!reading) {
+      leaveFullscreen();
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && reading) leaveFullscreen();
+  });
+}
+
 const input = document.querySelector<HTMLInputElement>('#learn-search');
 const results = document.querySelector<HTMLUListElement>('#learn-search-results');
 const searchStatus = document.querySelector<HTMLElement>('#learn-search-status');

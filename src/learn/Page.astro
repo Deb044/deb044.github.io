@@ -32,19 +32,24 @@ const html = await renderNote(page, sourceToUrl);
         </nav>
       </details>
     </aside>
-    <article class="library-article">
+    <article class="library-article" id="learn-article">
       {page.slug && (
-        <nav class="breadcrumbs" aria-label="Breadcrumb">
-          <ol>
-            {page.breadcrumbs.map((item) => (
-              <li>
-                {item.slug === page.slug
-                  ? <span aria-current="page">{item.title}</span>
-                  : <a href={learnUrl(item.slug)}>{item.title}</a>}
-              </li>
-            ))}
-          </ol>
-        </nav>
+        <div class="library-note-top">
+          <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <ol>
+              {page.breadcrumbs.map((item) => (
+                <li>
+                  {item.slug === page.slug
+                    ? <span aria-current="page">{item.title}</span>
+                    : <a href={learnUrl(item.slug)}>{item.title}</a>}
+                </li>
+              ))}
+            </ol>
+          </nav>
+          {page.kind === 'note' && (
+            <button type="button" class="library-fullscreen" aria-controls="learn-article" hidden>Full screen</button>
+          )}
+        </div>
       )}
       <header class="library-heading">
         <h1>{page.title}</h1>

@@ -31,6 +31,44 @@
 .topic-overview a, .tree-list small { color: var(--muted); }
 #learn-search-results { margin-top: .4rem; }
 .tree-list small { display: block; }
+.library-note-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+}
+.library-fullscreen {
+  margin-inline-start: auto;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  padding: .3rem .65rem;
+  background: var(--surface);
+  color: var(--link);
+  font-size: .875rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.library-fullscreen:hover { background: var(--tint); }
+.learn-reading-mode .site-header,
+.learn-reading-mode .site-footer,
+.learn-reading-mode .library-sidebar,
+.learn-reading-mode .breadcrumbs,
+.learn-reading-mode .learn-authoring { display: none; }
+.learn-reading-mode .library {
+  display: block;
+  padding-block: 0 3rem;
+}
+.learn-reading-mode .library-article {
+  max-width: 68rem;
+  margin-inline: auto;
+}
+.learn-reading-mode .library-note-top {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--paper);
+  padding-block: .65rem;
+}
 .breadcrumbs ol {
   display: flex;
   flex-wrap: wrap;
