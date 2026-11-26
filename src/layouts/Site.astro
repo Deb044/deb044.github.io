@@ -26,19 +26,19 @@ if (import.meta.env.DEV && process.env.ASTRO_LEARNING_ROOT) {
 }
 ---
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark light" />
     <title>{pageTitle}</title>
     <script is:inline>
       try {
-        if (localStorage.getItem('site-theme') === 'dark') {
-          document.documentElement.dataset.theme = 'dark';
+        if (localStorage.getItem('site-theme') === 'light') {
+          document.documentElement.dataset.theme = 'light';
         }
       } catch {}
     </script>
@@ -54,7 +54,7 @@ if (import.meta.env.DEV && process.env.ASTRO_LEARNING_ROOT) {
               <a href={item.href} aria-current={section === item.section ? 'page' : undefined}>{item.name}</a>
             ))}
           </nav>
-          <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden>
+          <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="true" hidden>
             <span aria-hidden="true" class="theme-icon"></span>
           </button>
         </div>

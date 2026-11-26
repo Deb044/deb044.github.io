@@ -1,6 +1,6 @@
 # Debarghya Das
 
-Astro source for the personal site at `deb044.github.io`. The site opens in Paper & Ink and remembers the visitor’s choice between light and Midnight Slate dark mode.
+Astro source for the personal site at `deb044.github.io`. The site opens in Midnight Slate dark mode and remembers the visitor’s choice between Midnight Slate and Paper & Ink light mode.
 
 ## Preview locally
 
