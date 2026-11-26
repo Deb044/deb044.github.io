@@ -12,6 +12,7 @@ import { projects } from '../data/projects';
         <h2>{project.title}</h2>
         <p>{project.description}</p>
         <p>{project.detail}</p>
+        {project.recognition && <p>{project.recognition}</p>}
       </article>
     ))}
   </div>
