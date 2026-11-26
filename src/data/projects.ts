@@ -1,23 +1,30 @@
-export const projects = [
+interface Project {
+  slug: string;
+  title: string;
+  description: string;
+  detail?: string;
+}
+
+export const projects: Project[] = [
   {
+    slug: 'vector-database',
+    title: 'Vector Database',
+    description: 'A database for storing vector embeddings and retrieving similar items.',
+  },
+  {
+    slug: 'demeter',
     title: 'Demeter',
-    type: 'Applied AI',
     description: 'A multi-agent system for hydroponic farms that combines plant imagery, sensor data, and agronomic recommendations.',
     detail: 'Uses visual embeddings and a Qdrant-backed memory to provide context for nutrient, disease, and growth recommendations.',
-    tags: ['FastAPI', 'CLIP', 'Qdrant'],
   },
   {
-    title: 'TimeKAN',
-    type: 'Time-series forecasting',
-    description: 'A reproduction and extension of TimeKAN for long-term time-series forecasting.',
-    detail: 'Explores frequency decomposition and Kolmogorov–Arnold networks in a forecasting pipeline.',
-    tags: ['PyTorch', 'Forecasting'],
+    slug: 'threadsafe-queue',
+    title: 'Threadsafe Queue',
+    description: 'A queue designed for concurrent use by multiple threads.',
   },
   {
-    title: 'Multi-agent scheduling',
-    type: 'Reinforcement learning',
-    description: 'A study of how scheduling periods affect collisions, throughput, jitter, and the freshness of updates.',
-    detail: 'Compares prime-period and unrestricted schedules with bandit algorithms including UCB, EXP3, and Thompson sampling.',
-    tags: ['Multi-armed bandits', 'Age of Information'],
+    slug: 'multimodal-campus-security-system',
+    title: 'Multimodal Campus Security System',
+    description: 'A campus security system that combines information from multiple types of input.',
   },
 ];

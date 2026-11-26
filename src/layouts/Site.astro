@@ -18,7 +18,7 @@ const {
 const pageTitle = title ? `${title} · ${name}` : name;
 const nav = [
   { name: 'Home', href: '/', section: '' },
-  { name: 'Work', href: '/work/', section: 'work' },
+  { name: 'Projects', href: '/work/', section: 'work' },
   { name: 'Blog', href: '/blog/', section: 'blog' },
 ];
 if (import.meta.env.DEV && process.env.ASTRO_LEARNING_ROOT) {
@@ -46,8 +46,8 @@ if (import.meta.env.DEV && process.env.ASTRO_LEARNING_ROOT) {
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <div class="frame header-inner">
-        <a class="wordmark" href="/">{name}</a>
+      <div class:list={['frame header-inner', { 'header-home': section === '' }]}>
+        {section !== '' && <a class="wordmark" href="/">{name}</a>}
         <div class="header-nav">
           <nav aria-label="Main navigation">
             {nav.map((item) => (
