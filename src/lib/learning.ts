@@ -1,5 +1,5 @@
-import { readdir, readFile } from 'node:fs/promises';
-import { join, posix } from 'node:path';
+import { lstat, readdir, readFile, realpath } from 'node:fs/promises';
+import { isAbsolute, join, posix, relative, sep } from 'node:path';
 import matter from 'gray-matter';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
@@ -21,6 +21,7 @@ interface Page {
 
 export interface Topic extends Page {
   kind: 'topic';
+  directory: string;
   children: Entry[];
 }
 
@@ -30,7 +31,7 @@ interface Note extends Page {
   body: string;
 }
 
-type Entry = Topic | Note;
+export type Entry = Topic | Note;
 
 const mediaTypes = {
   '.avif': 'image/avif',
@@ -51,7 +52,7 @@ function titleFromName(value: string) {
   });
 }
 
-function slugFromName(value: string) {
+export function slugFromName(value: string) {
   return value.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
 }
 
@@ -63,24 +64,81 @@ export function learnUrl(slug: string) {
   return pathUrl('/learn/', slug) + (slug ? '/' : '');
 }
 
+const root = import.meta.env.DEV ? process.env.ASTRO_LEARNING_ROOT : undefined;
+let snapshot: { read: ReturnType<typeof scanLibrary>; expires: number } | undefined;
+let markdownCache = new Map<string, { version: string; title: string; body: string; source: string }>();
+
+export function refreshLibrary() {
+  snapshot = undefined;
+}
+
 export async function readLibrary() {
-  // Build and preview modes never read the Learning checkout, even if its path is set.
-  const root = import.meta.env.DEV ? process.env.ASTRO_LEARNING_ROOT : undefined;
   if (!root) return null;
+  if (snapshot && snapshot.expires > Date.now()) return snapshot.read;
+
+  const read = scanLibrary(root);
+  const latest = { read, expires: Infinity };
+  snapshot = latest;
+  try {
+    return await read;
+  } catch (error) {
+    if (snapshot === latest) refreshLibrary();
+    throw error;
+  } finally {
+    latest.expires = Date.now() + 1500;
+  }
+}
+
+export async function learningPath(source: string) {
+  if (!root || isAbsolute(source) || source.split('/').some((part) => part.startsWith('.'))) {
+    throw new Error('Invalid Learning path.');
+  }
+  const candidate = join(root, source);
+  const actual = await realpath(candidate);
+  const path = relative(root, actual);
+  if (isAbsolute(path) || path === '..' || path.startsWith('..' + sep) || relative(candidate, actual)) {
+    throw new Error('The Learning path must stay inside the checkout.');
+  }
+  return actual;
+}
+
+export function parseLearningMarkdown(raw: string) {
+  // Restrict frontmatter to YAML. Other gray-matter engines can evaluate code.
+  return /^---[ \t]*\r?\n/.test(raw)
+    ? matter(raw, { language: 'yaml' })
+    : { content: raw, data: { title: undefined } };
+}
+
+async function scanLibrary(root: string) {
 
   const pages = new Map<string, Entry>();
   const sourceToUrl = new Map<string, string>();
   const media = new Map<string, { path: string; type: string }>();
+  const nextCache: typeof markdownCache = new Map();
 
   async function readMarkdown(source: string) {
-    const raw = await readFile(join(root!, source), 'utf8');
-    // Limit frontmatter to YAML since some gray-matter engines can evaluate code.
-    const markdown = /^---[ \t]*\r?\n/.test(raw)
-      ? matter(raw, { language: 'yaml' })
-      : { content: raw, data: { title: undefined } };
+    const path = join(root, source);
+    const file = await lstat(path);
+    if (!file.isFile()) throw new Error('Only regular Markdown files can be read.');
+    const version = [file.size, file.mtimeMs, file.ctimeMs].join(':');
+    const previous = markdownCache.get(source);
+    if (previous?.version === version) {
+      nextCache.set(source, previous);
+      return previous;
+    }
+    const raw = await readFile(await learningPath(source), 'utf8');
+    let markdown: ReturnType<typeof parseLearningMarkdown>;
+    try {
+      markdown = parseLearningMarkdown(raw);
+    } catch {
+      // Keep the library browsable if an externally edited note has invalid YAML.
+      markdown = { content: raw, data: { title: undefined } };
+    }
     const fallback = titleFromName(posix.basename(source, posix.extname(source)));
     const title = typeof markdown.data.title === 'string' ? markdown.data.title.trim() : '';
-    return { title: title || fallback, body: markdown.content, source };
+    const entry = { version, title: title || fallback, body: markdown.content, source };
+    nextCache.set(source, entry);
+    return entry;
   }
 
   function addPage(page: Entry) {
@@ -93,8 +151,8 @@ export async function readLibrary() {
     slug: string,
     ancestors: Page['breadcrumbs'],
   ): Promise<Topic> {
-    const entries = (await readdir(join(root!, directory), { withFileTypes: true }))
-      .filter((entry) => !entry.name.startsWith('.'))
+    const entries = (await readdir(await learningPath(directory), { withFileTypes: true }))
+      .filter((entry) => !entry.name.startsWith('.') && entry.name !== 'node_modules')
       .sort((a, b) => a.name.localeCompare(b.name, 'en'));
     const overview = entries.find((entry) => entry.isFile() && entry.name.toLowerCase() === 'index.md');
     const overviewData = overview ? await readMarkdown(posix.join(directory, overview.name)) : undefined;
@@ -102,7 +160,7 @@ export async function readLibrary() {
       ? (overviewData?.title === 'Index' ? undefined : overviewData?.title) ?? titleFromName(posix.basename(directory))
       : 'Learn';
     const breadcrumbs = [...ancestors, { title, slug }];
-    const topic: Topic = { ...overviewData, kind: 'topic', title, slug, breadcrumbs, children: [] };
+    const topic: Topic = { ...overviewData, kind: 'topic', directory, title, slug, breadcrumbs, children: [] };
     addPage(topic);
     sourceToUrl.set(directory, learnUrl(slug));
     if (topic.source) sourceToUrl.set(topic.source, learnUrl(slug));
@@ -112,7 +170,7 @@ export async function readLibrary() {
       const source = posix.join(directory, entry.name);
       const extension = posix.extname(entry.name).toLowerCase();
       if (entry.isFile() && Object.hasOwn(mediaTypes, extension)) {
-        media.set(source, { path: join(root!, source), type: mediaTypes[extension as MediaExtension] });
+        media.set(source, { path: source, type: mediaTypes[extension as MediaExtension] });
         sourceToUrl.set(source, pathUrl('/learn-media/', source));
         continue;
       }
@@ -124,7 +182,7 @@ export async function readLibrary() {
 
       if (entry.isDirectory()) {
         const child = await visitDirectory(source, childSlug, breadcrumbs);
-        if (child.source || child.children.length) topic.children.push(child);
+        topic.children.push(child);
         continue;
       }
 
@@ -147,7 +205,18 @@ export async function readLibrary() {
   }
 
   const tree = await visitDirectory('', '', []);
-  return { tree, pages, sourceToUrl, media };
+  markdownCache = nextCache;
+  const search = [...pages.values()].filter((page) => page.slug).map((page) => {
+    const trail = page.breadcrumbs.slice(0, -1).map(({ title }) => title).join(' / ');
+    return {
+      url: learnUrl(page.slug),
+      title: page.title,
+      trail,
+      lowerTitle: page.title.toLowerCase(),
+      text: (page.title + ' ' + trail + ' ' + (page.body ?? '')).toLowerCase(),
+    };
+  });
+  return { tree, pages, sourceToUrl, media, search };
 }
 
 export async function renderNote(page: Page, urls: Map<string, string>) {

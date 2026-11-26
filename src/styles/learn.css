@@ -44,6 +44,32 @@
 .library-heading { margin-block: .65rem 1.75rem; }
 .library-heading h1 { font-size: clamp(2.5rem, 6vw, 4rem); overflow-wrap: anywhere; }
 .library-heading .lede { margin-top: .5rem; }
+.learn-authoring { margin-block: 0 1.5rem; }
+.learn-tool { border-top: 1px solid var(--line); padding-block: .5rem; }
+.learn-tool summary { color: var(--link); cursor: pointer; font-weight: 600; }
+.learn-tool form { display: grid; gap: .45rem; margin-block: .65rem .3rem; }
+.learn-tool label, .learn-tool p { font-size: .875rem; }
+.learn-tool input, .learn-tool textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: .3rem;
+  background: var(--surface);
+  color: var(--ink);
+  padding: .5rem .65rem;
+}
+.learn-tool textarea { resize: vertical; font: .875rem/1.6 var(--mono); }
+.learn-tool button {
+  justify-self: start;
+  border: 1px solid var(--line);
+  border-radius: .3rem;
+  background: var(--tint);
+  color: var(--link);
+  padding: .35rem .7rem;
+  cursor: pointer;
+}
+.learn-tool button:disabled { cursor: default; opacity: .65; }
+.learn-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+.learn-tool p[role="status"]:empty { display: none; }
 .library-entries { margin-top: 1.4rem; border-top: 1px solid var(--line); }
 .library-entries a {
   display: flex;

@@ -10,8 +10,8 @@ const { entries, current } = Astro.props;
 <ul class="tree-list">
   {entries.map((entry) => (
     <li>
-      {entry.kind === 'topic' ? (
-        <details open={current === entry.slug || current.startsWith(`${entry.slug}/`)}>
+      {entry.kind === 'topic' && (current === entry.slug || current.startsWith(entry.slug + '/')) ? (
+        <details open>
           <summary>{entry.title}</summary>
           <ul class="tree-list topic-overview">
             <li><a href={learnUrl(entry.slug)} aria-current={current === entry.slug ? 'page' : undefined}>Overview</a></li>

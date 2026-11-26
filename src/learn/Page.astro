@@ -1,0 +1,72 @@
+---
+import Site from '../layouts/Site.astro';
+import LearnTree from '../components/LearnTree.astro';
+import { learnUrl, readLibrary, renderNote } from '../lib/learning';
+import LearnEditor from './Editor.astro';
+import { isLocal } from './request';
+import '../styles/learn.css';
+import 'katex/dist/katex.min.css';
+
+if (!isLocal(Astro.url)) return new Response(null, { status: 404 });
+const library = await readLibrary();
+const page = library?.pages.get(Astro.params.slug ?? '');
+if (!library || !page) return new Response('Learn page not found.', { status: 404 });
+Astro.response.headers.set('Cache-Control', 'no-store');
+const { tree, sourceToUrl } = library;
+const html = await renderNote(page, sourceToUrl);
+---
+<Site title={page.slug ? page.title : 'Learn'} section="learn" wide>
+  <div class="library">
+    <aside class="library-sidebar">
+      <details class="library-navigation" open>
+        <summary>Browse topics</summary>
+        <div class="library-search">
+          <label for="learn-search">Search notes</label>
+          <input id="learn-search" type="search" autocomplete="off" maxlength="160" placeholder="Title or keyword" />
+          <p aria-live="polite" id="learn-search-status" class="search-status"></p>
+          <ul id="learn-search-results" class="tree-list" hidden></ul>
+        </div>
+        <nav aria-label="Learning topics" class="library-topics">
+          <a class="library-home" href="/learn/" aria-current={!page.slug ? 'page' : undefined}>Library home</a>
+          {tree.children.length > 0 && <LearnTree entries={tree.children} current={page.slug} />}
+        </nav>
+      </details>
+    </aside>
+    <article class="library-article">
+      {page.slug && (
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <ol>
+            {page.breadcrumbs.map((item) => (
+              <li>
+                {item.slug === page.slug
+                  ? <span aria-current="page">{item.title}</span>
+                  : <a href={learnUrl(item.slug)}>{item.title}</a>}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+      <header class="library-heading">
+        <h1>{page.title}</h1>
+        {!page.slug && <p class="lede">My personal library of study notes and references.</p>}
+      </header>
+      <LearnEditor page={page} />
+      {html && <div class="prose" set:html={html} />}
+      {page.kind === 'topic' && page.children.length > 0 && (
+        <div class="library-entries">
+          {page.children.map((entry) => (
+            <a href={learnUrl(entry.slug)}>
+              <span>{entry.title}</span>
+              <span class="muted">{entry.kind === 'topic' ? 'Topic' : 'Note'} <span aria-hidden="true">→</span></span>
+            </a>
+          ))}
+        </div>
+      )}
+      {page.kind === 'topic' && !html && !page.children.length && (
+        <p class="muted empty-state">No notes here yet.</p>
+      )}
+    </article>
+  </div>
+</Site>
+
+<script src="./client.ts"></script>

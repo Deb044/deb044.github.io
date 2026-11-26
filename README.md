@@ -26,20 +26,24 @@ draft: true
 
 Set `draft: false` to include the post in the public site. Use standard fenced code blocks and dollar-delimited LaTeX. Keep unpublished private writing outside this public repository because drafts in a public repo can still be read on GitHub.
 
-## Browse Learn privately
+## Use Learn privately
 
-Keep your `Deb044/Learning` checkout in a separate local folder. Start the private viewer with the path to that checkout.
+Start the private viewer from the website folder, passing the path to your Learning checkout.
 
 ```sh
-npm run dev:learn -- "../Learning"
+npm run dev:learn -- "./Learning"
 ```
 
-The viewer binds to localhost. The Learn tab, notes, search index, and media are absent from the public build. The viewer reads the checkout from disk. Edit files there and refresh the page to see changes.
+The Learn tab is available on localhost. Open a topic and choose **Add to this topic** to create a note or subtopic. **Edit note** and **Edit overview** save Markdown directly to disk. **Move or rename path** can reorganize notes and topics. Links to an old path need to be updated after a move or rename.
+
+Use your own checkout path if it is elsewhere, such as `../Learning`. The top-level `Learning/` folder is ignored by the website repository.
+
+The search box looks through titles, topic paths, and note text. Searches run locally and only matching titles and paths go to the browser. Learn routes, notes, and attachments are absent from the public build.
 
 - Add `rl/vla/action-head/flow-matching.md` to create the **RL / VLA / Action Head / Flow Matching** path. Each folder can mix notes and subtopics.
 - Add `index.md` to a folder to give it an overview. An optional YAML `title` overrides the name derived from the file or folder.
-- Use relative Markdown links for other notes and for images or PDFs in the checkout.
-- Make `Deb044/Learning` private before pushing any private notes to GitHub.
+- You can also edit notes in VS Code or another Markdown editor. Put images and PDFs in the checkout and link to them with relative Markdown paths.
+- The editor saves locally. Commit and push from the Learning checkout when you want to sync with GitHub, after making `Deb044/Learning` private.
 
 ## GitHub Pages
 

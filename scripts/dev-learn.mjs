@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
-import { existsSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, realpathSync, statSync } from 'node:fs';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const [directory] = process.argv.slice(2);
@@ -9,9 +9,21 @@ if (!directory) {
   process.exit(1);
 }
 
-const learningRoot = resolve(directory);
+let learningRoot = resolve(directory);
 if (!existsSync(learningRoot) || !statSync(learningRoot).isDirectory()) {
   console.error(`Learning directory not found: ${learningRoot}`);
+  process.exit(1);
+}
+learningRoot = realpathSync(learningRoot);
+
+const websiteRoot = realpathSync(fileURLToPath(new URL('..', import.meta.url)));
+function within(parent, child) {
+  const path = relative(parent, child);
+  return !isAbsolute(path) && path !== '..' && !path.startsWith(`..${sep}`);
+}
+if (within(learningRoot, websiteRoot) ||
+    within(websiteRoot, learningRoot) && !within(resolve(websiteRoot, 'Learning'), learningRoot)) {
+  console.error('Use a separate Learning directory or the ignored Learning folder inside the website.');
   process.exit(1);
 }
 
