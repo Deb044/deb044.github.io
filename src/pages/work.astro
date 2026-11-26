@@ -1,0 +1,22 @@
+---
+import Site from '../layouts/Site.astro';
+import { projects } from '../data/projects';
+---
+<Site title="Work" section="work" description="Selected projects by Debarghya Das.">
+  <header class="page-heading">
+    <h1>Work</h1>
+    <p class="lede">Selected projects in applied machine learning and reinforcement learning.</p>
+  </header>
+  <div class="work-list">
+    {projects.map((project) => (
+      <article id={project.title.toLowerCase().replaceAll(' ', '-')} class="work-entry">
+        <p class="kicker">{project.type}</p>
+        <h2>{project.title}</h2>
+        <p>{project.description} {project.detail}</p>
+        <ul class="tags" aria-label="Topics">
+          {project.tags.map((tag) => <li>{tag}</li>)}
+        </ul>
+      </article>
+    ))}
+  </div>
+</Site>

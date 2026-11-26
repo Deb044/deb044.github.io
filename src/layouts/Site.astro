@@ -1,0 +1,90 @@
+---
+import { github, name } from '../lib/site';
+import '../styles/site.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  section?: string;
+  wide?: boolean;
+}
+
+const {
+  title,
+  description = 'Debarghya Das, a Data Science and AI undergraduate at IIT Guwahati.',
+  section = '',
+  wide = false,
+} = Astro.props;
+const pageTitle = title ? `${title} · ${name}` : name;
+const nav = [
+  { name: 'Home', href: '/', section: '' },
+  { name: 'Work', href: '/work/', section: 'work' },
+  { name: 'Blog', href: '/blog/', section: 'blog' },
+];
+if (import.meta.env.DEV && process.env.ASTRO_LEARNING_ROOT) {
+  nav.push({ name: 'Learn', href: '/learn/', section: 'learn' });
+}
+---
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <title>{pageTitle}</title>
+    <script is:inline>
+      try {
+        if (localStorage.getItem('site-theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="frame header-inner">
+        <a class="wordmark" href="/">{name}</a>
+        <div class="header-nav">
+          <nav aria-label="Main navigation">
+            {nav.map((item) => (
+              <a href={item.href} aria-current={section === item.section ? 'page' : undefined}>{item.name}</a>
+            ))}
+          </nav>
+          <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden>
+            <span aria-hidden="true" class="theme-icon"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="main" class:list={['frame', { 'frame-wide': wide }]}>
+      <slot />
+    </main>
+    <footer class="frame site-footer">
+      <span>{name}</span>
+      <a href={github}>GitHub <span aria-hidden="true">↗</span></a>
+    </footer>
+    <script>
+      const button = document.querySelector<HTMLButtonElement>('.theme-toggle');
+      if (button) {
+        const root = document.documentElement;
+        const update = () => {
+          button.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
+        };
+        button.addEventListener('click', () => {
+          const nextTheme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          root.dataset.theme = nextTheme;
+          try {
+            localStorage.setItem('site-theme', nextTheme);
+          } catch {}
+          update();
+        });
+        update();
+        button.hidden = false;
+      }
+    </script>
+  </body>
+</html>

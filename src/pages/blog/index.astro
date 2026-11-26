@@ -1,0 +1,24 @@
+---
+import Site from '../../layouts/Site.astro';
+import { publishedPosts } from '../../lib/blog';
+import { formatDate } from '../../lib/site';
+
+const posts = await publishedPosts();
+---
+<Site title="Blog" section="blog" description="Writing by Debarghya Das.">
+  <header class="page-heading">
+    <h1>Blog</h1>
+    <p class="lede">Notes and essays on machine learning, research, and things I’m building.</p>
+  </header>
+  {posts.length ? (
+    <div class="work-list">
+      {posts.map(({ id, data }) => (
+        <article class="work-entry">
+          <time class="kicker" datetime={data.date.toISOString()}>{formatDate(data.date)}</time>
+          <h2><a href={`/blog/${id}/`}>{data.title}</a></h2>
+          <p>{data.description}</p>
+        </article>
+      ))}
+    </div>
+  ) : <p class="muted empty-state">No posts yet.</p>}
+</Site>

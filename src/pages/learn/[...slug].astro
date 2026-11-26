@@ -1,0 +1,133 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+import Site from '../../layouts/Site.astro';
+import LearnTree from '../../components/LearnTree.astro';
+import { learnUrl, readLibrary, renderNote } from '../../lib/learning';
+import '../../styles/learn.css';
+import 'katex/dist/katex.min.css';
+
+export const getStaticPaths = (async () => {
+  const library = await readLibrary();
+  if (!library) return [];
+  return [...library.pages.values()].map((page) => ({
+    params: { slug: page.slug || undefined },
+    props: { page, tree: library.tree, sourceToUrl: library.sourceToUrl },
+  }));
+}) satisfies GetStaticPaths;
+
+const { page, tree, sourceToUrl } = Astro.props as InferGetStaticPropsType<typeof getStaticPaths>;
+const html = await renderNote(page, sourceToUrl);
+---
+<Site title={page.slug ? page.title : 'Learn'} section="learn" wide>
+  <div class="library">
+    <aside class="library-sidebar">
+      <details class="library-navigation" open>
+        <summary>Browse topics</summary>
+        <div class="library-search">
+          <label for="learn-search">Search notes</label>
+          <input id="learn-search" type="search" autocomplete="off" placeholder="Title or keyword" />
+          <p aria-live="polite" id="learn-search-status" class="search-status"></p>
+          <ul id="learn-search-results" class="tree-list" hidden></ul>
+        </div>
+        <nav aria-label="Learning topics" class="library-topics">
+          <a class="library-home" href="/learn/" aria-current={!page.slug ? 'page' : undefined}>Library home</a>
+          {tree.children.length > 0 && <LearnTree entries={tree.children} current={page.slug} />}
+        </nav>
+      </details>
+    </aside>
+    <article class="library-article">
+      {page.slug && (
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <ol>
+            {page.breadcrumbs.map((item) => (
+              <li>
+                {item.slug === page.slug
+                  ? <span aria-current="page">{item.title}</span>
+                  : <a href={learnUrl(item.slug)}>{item.title}</a>}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+      <header class="library-heading">
+        <h1>{page.title}</h1>
+        {!page.slug && <p class="lede">My personal library of study notes and references.</p>}
+      </header>
+      {html && <div class="prose" set:html={html} />}
+      {page.kind === 'topic' && page.children.length > 0 && (
+        <div class="library-entries">
+          {page.children.map((entry) => (
+            <a href={learnUrl(entry.slug)}>
+              <span>{entry.title}</span>
+              <span class="muted">{entry.kind === 'topic' ? 'Topic' : 'Note'} <span aria-hidden="true">→</span></span>
+            </a>
+          ))}
+        </div>
+      )}
+      {page.kind === 'topic' && !html && !page.children.length && (
+        <p class="muted empty-state">No notes yet. Add a Markdown file to this folder in your Learning checkout.</p>
+      )}
+    </article>
+  </div>
+</Site>
+
+<script>
+  const navigation = document.querySelector<HTMLDetailsElement>('.library-navigation');
+  if (navigation) {
+    const narrowScreen = matchMedia('(max-width: 720px)');
+    const update = () => { navigation.open = !narrowScreen.matches; };
+    narrowScreen.addEventListener('change', update);
+    update();
+  }
+
+  const input = document.querySelector<HTMLInputElement>('#learn-search');
+  const results = document.querySelector<HTMLUListElement>('#learn-search-results');
+  const status = document.querySelector<HTMLElement>('#learn-search-status');
+  type SearchEntry = { url: string; title: string; trail: string; body: string };
+  let index: Promise<SearchEntry[]> | undefined;
+
+  if (input && results && status) {
+    input.addEventListener('input', async () => {
+      const query = input.value.trim().toLowerCase();
+      results.replaceChildren();
+      results.hidden = true;
+      status.textContent = '';
+      if (!query) return;
+
+      index ??= fetch('/learn/search.json').then((response) => {
+        if (!response.ok) throw new Error('Unable to load notes');
+        return response.json();
+      });
+
+      try {
+        const entries = await index;
+        if (query !== input.value.trim().toLowerCase()) return;
+        const terms = query.split(/\s+/);
+        const matches = entries.filter(({ title, trail, body }) => {
+          const text = `${title} ${trail} ${body}`.toLowerCase();
+          return terms.every((term) => text.includes(term));
+        });
+        matches.sort((a, b) => Number(b.title.toLowerCase().includes(query)) - Number(a.title.toLowerCase().includes(query)));
+
+        for (const { url, title, trail } of matches.slice(0, 12)) {
+          const row = document.createElement('li');
+          const link = document.createElement('a');
+          const breadcrumb = document.createElement('small');
+          link.href = url;
+          link.textContent = title;
+          breadcrumb.textContent = trail;
+          link.append(breadcrumb);
+          row.append(link);
+          results.append(row);
+        }
+        results.hidden = !matches.length;
+        status.textContent = matches.length
+          ? `Showing ${Math.min(12, matches.length)} of ${matches.length} results`
+          : 'No matching notes';
+      } catch {
+        index = undefined;
+        if (query === input.value.trim().toLowerCase()) status.textContent = 'Search is unavailable. Try again.';
+      }
+    });
+  }
+</script>

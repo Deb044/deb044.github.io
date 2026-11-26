@@ -1,0 +1,26 @@
+---
+import { learnUrl, type Topic } from '../lib/learning';
+
+interface Props {
+  entries: Topic['children'];
+  current: string;
+}
+const { entries, current } = Astro.props;
+---
+<ul class="tree-list">
+  {entries.map((entry) => (
+    <li>
+      {entry.kind === 'topic' ? (
+        <details open={current === entry.slug || current.startsWith(`${entry.slug}/`)}>
+          <summary>{entry.title}</summary>
+          <ul class="tree-list topic-overview">
+            <li><a href={learnUrl(entry.slug)} aria-current={current === entry.slug ? 'page' : undefined}>Overview</a></li>
+          </ul>
+          {entry.children.length > 0 && <Astro.self entries={entry.children} current={current} />}
+        </details>
+      ) : (
+        <a href={learnUrl(entry.slug)} aria-current={current === entry.slug ? 'page' : undefined}>{entry.title}</a>
+      )}
+    </li>
+  ))}
+</ul>
