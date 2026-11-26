@@ -185,9 +185,11 @@ main { flex: 1; }
 .project-summary h3 a:hover, .work-entry h2 a:hover { color: var(--link); text-decoration: underline; }
 .project-summary p:not(.kicker), .work-entry p:not(.kicker) { color: var(--muted); }
 .post-list { list-style: none; padding: 0; }
-.post-list li { display: flex; justify-content: space-between; gap: .65rem; padding-block: .75rem; }
+.post-list li { padding-block: .75rem; }
 .post-list li + li { border-top: 1px solid var(--line); }
-.post-list time { color: var(--muted); flex-shrink: 0; font-size: .875rem; }
+.post-list-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem .65rem; }
+.post-list time { color: var(--muted); font-size: .875rem; }
+.post-list p { max-width: 42rem; margin-block-start: .35rem; color: var(--muted); }
 
 .page-heading { padding-block: clamp(2.7rem, 7vw, 5rem) clamp(1.5rem, 5vw, 2.65rem); }
 .page-heading h1 { margin-bottom: .7rem; }

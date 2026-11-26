@@ -61,8 +61,11 @@ const emails = [
       <ul class="post-list">
         {posts.map(({ id, data }) => (
           <li>
-            <a href={`/blog/${id}/`}>{data.title}</a>
-            <time datetime={data.date.toISOString()}>{formatDate(data.date)}</time>
+            <div class="post-list-heading">
+              <a href={`/blog/${id}/`}>{data.title}</a>
+              <time datetime={data.date.toISOString()}>{formatDate(data.date)}</time>
+            </div>
+            <p>{data.description}</p>
           </li>
         ))}
       </ul>
