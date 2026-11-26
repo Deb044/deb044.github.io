@@ -1,27 +1,41 @@
 ---
+import { Image } from 'astro:assets';
+import portrait from '../assets/debarghya-das.webp';
 import Site from '../layouts/Site.astro';
 import { projects } from '../data/projects';
 import { publishedPosts } from '../lib/blog';
 import { formatDate, github, name } from '../lib/site';
 
 const posts = (await publishedPosts()).slice(0, 3);
+const profiles = [
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/debarghya-das044/' },
+  { label: 'GitHub', href: github },
+  { label: 'Resume', href: 'https://drive.google.com/file/d/1lFZl9taOzMcCSUlI-g389ALT1OSjFiP_/view?usp=sharing' },
+];
+const emails = [
+  { label: 'Personal email', address: 'debarghya1108@gmail.com' },
+  { label: 'Institute email', address: 'd.debarghya@iitg.ac.in' },
+];
 ---
 <Site>
   <section class="hero" aria-labelledby="intro">
-    <div class="hero-main">
-      <p class="kicker">IIT Guwahati · Data Science & AI</p>
-      <h1 id="intro">{name}</h1>
-      <p class="lede">I’m a B.Tech. student interested in how machine learning systems learn, adapt, and behave after deployment.</p>
-      <a class="text-link" href={github}>GitHub <span aria-hidden="true">↗</span></a>
+    <h1 id="intro"><span>Hi, I'm</span>{' '}{name}</h1>
+    <Image
+      src={portrait}
+      alt="Debarghya Das standing at a scenic overlook"
+      class="hero-portrait"
+      widths={[320, 560]}
+      sizes="(max-width: 700px) 240px, 272px"
+      loading="eager"
+      fetchpriority="high"
+    />
+    <div class="hero-bio">
+      <p>I'm a third year undergraduate at IIT Guwahati, studying Data Science and Artificial Intelligence. I love reading about anything related to AI, which is fortunate because there's no shortage of that right now :)</p>
+      <p>I'm interested in pursuing a career in frontier AI research in the future which leads me to spend a decent amount of time learning about the latest advancements.</p>
+      <p>Currently, my research focuses on finding efficient continual learning and unlearning methods for Vision Language Action models (VLAs). Previously, I spent a month in Hanyang University, South Korea where I worked on a Multi-Agent RL problem for the smart scheduling of IoT devices.</p>
+      <p>At IIT Guwahati, I'm currently serving as the Secretary of the Coding Club, where I mentor juniors, manage club initiatives, and lead the organization of campus-wide technical modules, orientations, and large-scale coding events.</p>
+      <p>Beyond academics, I enjoy going to the gym and travelling to cool new places.</p>
     </div>
-    <aside class="interests" aria-labelledby="interests">
-      <h2 class="kicker" id="interests">Research interests</h2>
-      <ul>
-        <li>Continual learning & unlearning</li>
-        <li>Vision–language–action models</li>
-        <li>Reinforcement learning & ML systems</li>
-      </ul>
-    </aside>
   </section>
   <section class="home-section" aria-labelledby="selected-work">
     <div class="section-heading">
@@ -53,5 +67,19 @@ const posts = (await publishedPosts()).slice(0, 3);
         ))}
       </ul>
     ) : <p class="muted">No posts yet.</p>}
+  </section>
+  <section slot="footer" class="home-contact" aria-labelledby="contact">
+    <h2 id="contact">Contact</h2>
+    <ul class="contact-links" aria-label="Profiles and resume">
+      {profiles.map(({ label, href }) => <li><a href={href}>{label}</a></li>)}
+    </ul>
+    <dl class="contact-emails">
+      {emails.map(({ label, address }) => (
+        <div>
+          <dt>{label}</dt>
+          <dd><a href={`mailto:${address}`}>{address}</a></dd>
+        </div>
+      ))}
+    </dl>
   </section>
 </Site>

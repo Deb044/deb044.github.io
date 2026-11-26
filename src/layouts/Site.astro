@@ -64,8 +64,10 @@ if (import.meta.env.DEV && process.env.ASTRO_LEARNING_ROOT) {
       <slot />
     </main>
     <footer class="frame site-footer">
-      <span>{name}</span>
-      <a href={github}>GitHub <span aria-hidden="true">↗</span></a>
+      <slot name="footer">
+        <span>{name}</span>
+        <a href={github}>GitHub <span aria-hidden="true">↗</span></a>
+      </slot>
     </footer>
     <script>
       const button = document.querySelector<HTMLButtonElement>('.theme-toggle');
