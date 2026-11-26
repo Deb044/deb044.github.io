@@ -195,6 +195,7 @@ main { flex: 1; }
 .work-entry, .empty-state { border-top: 1px solid var(--line); padding-block: 1.7rem; }
 .work-entry h2 { margin-block: .4rem .6rem; font-size: 2rem; }
 .work-entry p { max-width: 42rem; }
+.project-entry p + p { margin-block-start: .65rem; }
 .back-link { margin-block-end: .9rem; }
 .page-heading > .text-link:last-child { margin-block-start: 1rem; }
 .reading { max-width: 44rem; margin-inline: auto; }
