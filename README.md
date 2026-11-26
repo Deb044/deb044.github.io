@@ -49,4 +49,4 @@ The search box looks through titles, topic paths, and note text. Searches run lo
 
 ## GitHub Pages
 
-The canonical URL is configured in Astro. Keep Pages disabled while iterating. When the site is approved, deploy the output of `npm run build` through GitHub Pages.
+GitHub Actions builds and deploys the public website to `https://deb044.github.io` on pushes to `main`. In the repository’s **Settings → Pages**, the publishing source is **GitHub Actions**.
